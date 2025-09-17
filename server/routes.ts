@@ -2,7 +2,66 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertLessonSchema, insertExerciseSchema } from "@shared/schema";
-import { generateLessonContent, evaluateExercise } from "./openai";
+import { generateLessonContent, generateExerciseContent, evaluateExercise } from "./openai.js";
+
+// Helper functions for deterministic matching exercise evaluation
+function evaluateSynonymMatching(userAnswer: string, synonymSynonyms: {english: string, synonym: string}[]): {score: number, feedback: string} {
+  const pairs = userAnswer.split(", ").map(pair => {
+    const [english, synonym] = pair.split("->").map(s => s.trim());
+    return { english, synonym };
+  });
+  
+  let correctCount = 0;
+  const feedback: string[] = [];
+  
+  for (const pair of pairs) {
+    const correctMatch = synonymSynonyms.find(s => s.english === pair.english && s.synonym === pair.synonym);
+    if (correctMatch) {
+      correctCount++;
+    } else {
+      const correctSynonym = synonymSynonyms.find(s => s.english === pair.english)?.synonym;
+      if (correctSynonym) {
+        feedback.push(`"${pair.english}" -> "${correctSynonym}" (nie "${pair.synonym}")`);
+      }
+    }
+  }
+  
+  const score = Math.round((correctCount / synonymSynonyms.length) * 100);
+  const feedbackText = score === 100 
+    ? "Doskonale! Wszystkie dopasowania są prawidłowe."
+    : `Poprawnych dopasowań: ${correctCount}/${synonymSynonyms.length}. ${feedback.join("; ")}`;
+    
+  return { score, feedback: feedbackText };
+}
+
+function evaluatePolishMatching(userAnswer: string, synonymTranslations: {english: string, polish: string}[]): {score: number, feedback: string} {
+  const pairs = userAnswer.split(", ").map(pair => {
+    const [english, polish] = pair.split("->").map(s => s.trim());
+    return { english, polish };
+  });
+  
+  let correctCount = 0;
+  const feedback: string[] = [];
+  
+  for (const pair of pairs) {
+    const correctMatch = synonymTranslations.find(s => s.english === pair.english && s.polish === pair.polish);
+    if (correctMatch) {
+      correctCount++;
+    } else {
+      const correctTranslation = synonymTranslations.find(s => s.english === pair.english)?.polish;
+      if (correctTranslation) {
+        feedback.push(`"${pair.english}" -> "${correctTranslation}" (nie "${pair.polish}")`);
+      }
+    }
+  }
+  
+  const score = Math.round((correctCount / synonymTranslations.length) * 100);
+  const feedbackText = score === 100 
+    ? "Doskonale! Wszystkie tłumaczenia są prawidłowe."
+    : `Poprawnych tłumaczeń: ${correctCount}/${synonymTranslations.length}. ${feedback.join("; ")}`;
+    
+  return { score, feedback: feedbackText };
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Generate lesson from Polish text
@@ -14,8 +73,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Polish text is required" });
       }
 
-      // Generate lesson content using OpenAI
+      // Generate lesson content using OpenAI (separate call)
       const lessonContent = await generateLessonContent(polishText);
+      
+      // Generate exercise content using OpenAI (separate call)
+      const exerciseContent = await generateExerciseContent(polishText, lessonContent.title);
       
       // Create lesson in database
       const lesson = await storage.createLesson({
@@ -23,27 +85,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         polishText: polishText,
         englishVariants: lessonContent.englishVariants,
         dialogue: lessonContent.dialogue,
-        synonyms: lessonContent.synonyms,
-        translationPhrases: lessonContent.translationPhrases,
+        synonymSynonyms: lessonContent.synonymSynonyms,
+        synonymTranslations: lessonContent.synonymTranslations,
+        expressions: lessonContent.expressions,
+        translationPhrases: exerciseContent.translationPhrases,
       });
 
       // Create exercises for this lesson
       const exerciseTemplates = [
         {
           type: "translation",
-          question: `Przetłumacz poniższe zwroty na angielski:\n\n${lessonContent.translationPhrases.map((phrase, i) => `${i + 1}. ${phrase}`).join('\n')}`,
+          question: `Przetłumacz poniższe zwroty na angielski:\n\n${exerciseContent.translationPhrases.map((phrase: string, i: number) => `${i + 1}. ${phrase}`).join('\n')}`,
         },
         {
           type: "professional_writing",
-          question: `Napisz profesjonalny i stanowczy tekst wyrażający: "${polishText}"`,
-        },
-        {
-          type: "synonym_matching",
-          question: "Połącz wyrażenia z ich synonimami:",
+          question: exerciseContent.professionalWritingPrompt,
         },
         {
           type: "essay",
-          question: `Napisz wypracowanie (maksymalnie 2000 znaków) związane z tematem: "${lessonContent.title}"`,
+          question: exerciseContent.essayPrompt,
+        },
+        {
+          type: "english_synonym_matching",
+          question: "Dopasuj angielskie słowa do ich synonimów:",
+        },
+        {
+          type: "english_polish_matching",
+          question: "Dopasuj angielskie zwroty do ich polskich tłumaczeń:",
         },
       ];
 
@@ -111,13 +179,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Lesson not found" });
       }
 
-      // Evaluate answer using AI
-      const evaluation = await evaluateExercise(
-        exercise.type,
-        exercise.question,
-        userAnswer,
-        lesson.polishText
-      );
+      let evaluation;
+      
+      // Handle matching exercises without AI evaluation (predetermined answers)
+      if (exercise.type === "english_synonym_matching") {
+        evaluation = evaluateSynonymMatching(userAnswer, lesson.synonymSynonyms);
+      } else if (exercise.type === "english_polish_matching") {
+        evaluation = evaluatePolishMatching(userAnswer, lesson.synonymTranslations);
+      } else {
+        // Use AI evaluation for other exercise types
+        evaluation = await evaluateExercise(
+          exercise.type,
+          exercise.question,
+          userAnswer,
+          lesson.polishText
+        );
+      }
 
       // Update exercise with AI feedback
       const updatedExercise = await storage.updateExercise(exerciseId, {

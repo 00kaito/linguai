@@ -28,7 +28,7 @@ export class DatabaseStorage implements IStorage {
   async createLesson(insertLesson: InsertLesson): Promise<Lesson> {
     const [lesson] = await db
       .insert(lessons)
-      .values(insertLesson)
+      .values([insertLesson])
       .returning();
     return lesson;
   }
@@ -58,7 +58,7 @@ export class DatabaseStorage implements IStorage {
   async updateLessonProgress(lessonId: string, completedExercises: number): Promise<void> {
     // Get the lesson to check totalExercises instead of hardcoding 4
     const [lesson] = await db.select().from(lessons).where(eq(lessons.id, lessonId));
-    const totalExercises = lesson?.totalExercises || 4;
+    const totalExercises = lesson?.totalExercises || 5;
     
     await db
       .update(lessons)
@@ -72,7 +72,7 @@ export class DatabaseStorage implements IStorage {
   async createExercise(insertExercise: InsertExercise): Promise<Exercise> {
     const [exercise] = await db
       .insert(exercises)
-      .values(insertExercise)
+      .values([insertExercise])
       .returning();
     return exercise;
   }

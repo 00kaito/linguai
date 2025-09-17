@@ -178,21 +178,50 @@ export default function LessonDetail() {
               Synonimy i zwroty
             </h2>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {lesson.synonyms.map((category, index) => (
-                <div key={index}>
-                  <h3 className="font-medium mb-2 text-primary" data-testid={`text-synonym-category-${index}`}>
-                    {category.category}
-                  </h3>
-                  <div className="space-y-1 text-sm text-muted-foreground">
-                    {category.items.map((item, itemIndex) => (
-                      <div key={itemIndex} data-testid={`text-synonym-${index}-${itemIndex}`} className="flex justify-between">
-                        <span>• {item.english}</span>
-                        <span className="text-xs italic text-muted-foreground/70">({item.polish})</span>
-                      </div>
-                    ))}
-                  </div>
+              {/* English Synonyms */}
+              <div>
+                <h3 className="font-medium mb-2 text-primary" data-testid="text-synonym-category-english">
+                  Synonimy angielskie
+                </h3>
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  {lesson.synonymSynonyms.map((item, itemIndex) => (
+                    <div key={itemIndex} data-testid={`text-synonym-english-${itemIndex}`} className="flex justify-between">
+                      <span>• {item.english}</span>
+                      <span className="text-xs italic text-muted-foreground/70">→ {item.synonym}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+              
+              {/* English-Polish Translations */}
+              <div>
+                <h3 className="font-medium mb-2 text-primary" data-testid="text-synonym-category-translations">
+                  Tłumaczenia
+                </h3>
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  {lesson.synonymTranslations.map((item, itemIndex) => (
+                    <div key={itemIndex} data-testid={`text-synonym-translation-${itemIndex}`} className="flex justify-between">
+                      <span>• {item.english}</span>
+                      <span className="text-xs italic text-muted-foreground/70">({item.polish})</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Alternative Expressions */}
+              <div>
+                <h3 className="font-medium mb-2 text-primary" data-testid="text-synonym-category-expressions">
+                  Alternatywne wyrażenia
+                </h3>
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  {lesson.expressions.map((item, itemIndex) => (
+                    <div key={itemIndex} data-testid={`text-synonym-expression-${itemIndex}`} className="flex justify-between">
+                      <span>• {item.original}</span>
+                      <span className="text-xs italic text-muted-foreground/70">→ {item.alternative}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>

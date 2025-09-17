@@ -10,11 +10,13 @@ export const lessons = pgTable("lessons", {
   polishText: text("polish_text").notNull(),
   englishVariants: jsonb("english_variants").notNull().$type<string[]>(),
   dialogue: jsonb("dialogue").notNull().$type<{speaker: string, message: string}[]>(),
-  synonyms: jsonb("synonyms").notNull().$type<{category: string, items: {english: string, polish: string}[]}[]>(),
+  synonymSynonyms: jsonb("synonym_synonyms").notNull().$type<{english: string, synonym: string}[]>(),
+  synonymTranslations: jsonb("synonym_translations").notNull().$type<{english: string, polish: string}[]>(),
+  expressions: jsonb("expressions").notNull().$type<{original: string, alternative: string}[]>(),
   translationPhrases: jsonb("translation_phrases").notNull().$type<string[]>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   completedExercises: integer("completed_exercises").default(0).notNull(),
-  totalExercises: integer("total_exercises").default(4).notNull(),
+  totalExercises: integer("total_exercises").default(5).notNull(),
   isCompleted: boolean("is_completed").default(false).notNull(),
 });
 

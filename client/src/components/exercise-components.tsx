@@ -52,7 +52,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
   const handleSubmitExercise = (exerciseId: string) => {
     const exercise = lesson.exercises.find(ex => ex.id === exerciseId);
     
-    if (exercise?.type === "synonym_matching") {
+    if (["english_synonym_matching", "english_polish_matching"].includes(exercise?.type)) {
       const synonymAnswer = formatSynonymAnswers(exerciseId);
       if (!synonymAnswer) {
         toast({
@@ -102,7 +102,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
 
   // Initialize synonym matches for each exercise
   useEffect(() => {
-    const synonymExercises = lesson.exercises.filter(ex => ex.type === "synonym_matching");
+    const synonymExercises = lesson.exercises.filter(ex => ["english_synonym_matching", "english_polish_matching"].includes(ex.type));
     synonymExercises.forEach(exercise => {
       if (!synonymMatches[exercise.id]) {
         setSynonymMatches(prev => ({
@@ -174,17 +174,21 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
   };
 
   // Memoize shuffled arrays to prevent re-shuffling on every render
-  const shuffledEnglishPhrases = useMemo(() => {
-    return shuffleArray(lesson.synonyms.flatMap(category => 
-      category.items.map(item => item.english)
-    ));
-  }, [lesson.synonyms]);
+  const shuffledEnglishSynonyms = useMemo(() => {
+    return shuffleArray(lesson.synonymSynonyms.map(item => item.english));
+  }, [lesson.synonymSynonyms]);
+
+  const shuffledSynonymTargets = useMemo(() => {
+    return shuffleArray(lesson.synonymSynonyms.map(item => item.synonym));
+  }, [lesson.synonymSynonyms]);
+
+  const shuffledEnglishTranslations = useMemo(() => {
+    return shuffleArray(lesson.synonymTranslations.map(item => item.english));
+  }, [lesson.synonymTranslations]);
 
   const shuffledPolishTranslations = useMemo(() => {
-    return shuffleArray(lesson.synonyms.flatMap(category => 
-      category.items.map(item => item.polish)
-    ));
-  }, [lesson.synonyms]);
+    return shuffleArray(lesson.synonymTranslations.map(item => item.polish));
+  }, [lesson.synonymTranslations]);
 
   return (
     <div className="space-y-6">
@@ -235,7 +239,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
               </div>
             ) : (
               <div className="space-y-4">
-                {exercise.type === "synonym_matching" ? (
+                {["english_synonym_matching", "english_polish_matching"].includes(exercise.type) ? (
                   // Drag and Drop Component for Synonym Matching
                   <div className="space-y-4">
                     <div className="text-sm text-muted-foreground mb-4">
@@ -247,10 +251,10 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
                       <div className="space-y-3">
                         <h4 className="font-medium text-sm text-primary">Angielskie zwroty</h4>
                         <div className="space-y-2">
-                          {shuffledEnglishPhrases.map((english, idx) => {
+                          {(exercise.type === "english_synonym_matching" ? shuffledEnglishSynonyms : shuffledEnglishTranslations).map((english, idx) => {
                             const isMatched = synonymMatches[exercise.id]?.[english];
                             const isDragging = draggedItem === english;
-                            
+
                             return (
                               <div
                                 key={`${english}-${idx}`}
@@ -297,17 +301,17 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
                         </div>
                       </div>
 
-                      {/* Polish Translations - Drop Zones */}
+                      {/* Targets - Drop Zones */}
                       <div className="space-y-3">
-                        <h4 className="font-medium text-sm text-accent">Polskie tłumaczenia</h4>
+                        <h4 className="font-medium text-sm text-accent">{exercise.type === 'english_synonym_matching' ? 'Synonimy (EN)' : 'Polskie tłumaczenia'}</h4>
                         <div className="space-y-2">
-                          {shuffledPolishTranslations.map((polish, idx) => {
-                            const isTargeted = Object.values(synonymMatches[exercise.id] || {}).includes(polish);
-                            
+                          {(exercise.type === "english_synonym_matching" ? shuffledSynonymTargets : shuffledPolishTranslations).map((target, idx) => {
+                            const isTargeted = Object.values(synonymMatches[exercise.id] || {}).includes(target);
+
                             return (
                               <div
-                                key={`${polish}-${idx}`}
-                                onDrop={(e) => handleDrop(e, exercise.id, polish)}
+                                key={`${target}-${idx}`}
+                                onDrop={(e) => handleDrop(e, exercise.id, target)}
                                 onDragOver={handleDragOver}
                                 className={`
                                   p-3 border-2 border-dashed rounded-lg min-h-[48px] flex items-center transition-all duration-200
@@ -317,9 +321,9 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
                                   }
                                   ${draggedItem ? 'border-primary/50 bg-primary/5' : ''}
                                 `}
-                                data-testid={`dropzone-polish-${idx}`}
+                                data-testid={`dropzone-target-${idx}`}
                               >
-                                <span className="text-sm">{polish}</span>
+                                <span className="text-sm">{target}</span>
                                 {isTargeted && (
                                   <CheckCircle className="ml-auto h-4 w-4 text-green-600" />
                                 )}
@@ -332,7 +336,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
 
                     {/* Progress Indicator */}
                     <div className="text-sm text-muted-foreground text-center">
-                      Dopasowano: {Object.keys(synonymMatches[exercise.id] || {}).length} / {lesson.synonyms.flatMap(cat => cat.items).length}
+                      Dopasowano: {Object.keys(synonymMatches[exercise.id] || {}).length} / {exercise.type === 'english_synonym_matching' ? lesson.synonymSynonyms.length : lesson.synonymTranslations.length}
                     </div>
                   </div>
                 ) : (

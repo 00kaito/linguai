@@ -10,8 +10,15 @@ export interface LessonContent {
   title: string;
   englishVariants: string[];
   dialogue: { speaker: string; message: string }[];
-  synonyms: { category: string; items: { english: string; polish: string }[] }[];
+  synonymSynonyms: { english: string; synonym: string }[];
+  synonymTranslations: { english: string; polish: string }[];
+  expressions: { original: string; alternative: string }[];
+}
+
+export interface ExerciseContent {
   translationPhrases: string[];
+  professionalWritingPrompt: string;
+  essayPrompt: string;
 }
 
 export interface ExerciseEvaluation {
@@ -42,53 +49,32 @@ Generate a JSON response with the following structure:
     {"speaker": "JA", "message": "Third English dialogue message from learner"},
     {"speaker": "KL", "message": "Final English response from client/partner"}
   ],
-  "synonyms": [
-    {
-      "category": "Polish category name (e.g., 'Negocjować')",
-      "items": [
-        {"english": "negotiate", "polish": "negocjować"},
-        {"english": "discuss terms", "polish": "omawiać warunki"},
-        {"english": "reach an agreement", "polish": "dojść do porozumienia"},
-        {"english": "work out a deal", "polish": "wypracować umowę"}
-      ]
-    },
-    {
-      "category": "Another Polish category name",
-      "items": [
-        {"english": "English phrase 1", "polish": "Polish translation 1"},
-        {"english": "English phrase 2", "polish": "Polish translation 2"},
-        {"english": "English phrase 3", "polish": "Polish translation 3"},
-        {"english": "English phrase 4", "polish": "Polish translation 4"}
-      ]
-    },
-    {
-      "category": "Third Polish category name", 
-      "items": [
-        {"english": "English phrase 1", "polish": "Polish translation 1"},
-        {"english": "English phrase 2", "polish": "Polish translation 2"},
-        {"english": "English phrase 3", "polish": "Polish translation 3"},
-        {"english": "English phrase 4", "polish": "Polish translation 4"}
-      ]
-    }
+  "synonymSynonyms": [
+    {"english": "original word 1", "synonym": "synonym for word 1"},
+    {"english": "original word 2", "synonym": "synonym for word 2"},
+    {"english": "original word 3", "synonym": "synonym for word 3"}
   ],
-  "translationPhrases": [
-    "Specific Polish phrase 1 to translate",
-    "Specific Polish phrase 2 to translate", 
-    "Specific Polish phrase 3 to translate",
-    "Specific Polish phrase 4 to translate",
-    "Specific Polish phrase 5 to translate"
+  "synonymTranslations": [
+    {"english": "English phrase 1", "polish": "Polish translation 1"},
+    {"english": "English phrase 2", "polish": "Polish translation 2"},
+    {"english": "English phrase 3", "polish": "Polish translation 3"}
+  ],
+  "expressions": [
+    {"original": "original expression 1", "alternative": "alternative way to say it 1"},
+    {"original": "original expression 2", "alternative": "alternative way to say it 2"},
+    {"original": "original expression 3", "alternative": "alternative way to say it 3"}
   ]
 }
 
 Requirements:
 - Create 3 different English variants: formal/business, diplomatic, and direct
 - Generate a detailed dialogue with 6 exchanges (at least 2000 characters total) showing various ways to express the concept in realistic business/professional conversations
-- Provide 3 synonym categories with 4 English phrases/expressions each, including both single words and longer expressions/phrases. Each item must have English text with Polish translation.
-- Generate 5 specific Polish phrases related to the original text for translation exercises
-- Include a mix of single words, short phrases, and longer expressions in synonyms
+- Provide 3 English words with their synonyms for matching exercise
+- Provide 3 English phrases with Polish translations for translation matching exercise  
+- Provide 3 English expressions with alternative ways to express them in English
 - Focus on practical, professional English expressions with variety in formality levels
 - Ensure all content is contextually relevant to the original Polish text
-- Make dialogue realistic with natural flow and context
+- Make dialogue realistic with natural flow and context (minimum 2000 characters)
 `;
 
     const response = await openai.chat.completions.create({
@@ -110,7 +96,7 @@ Requirements:
     const result = JSON.parse(response.choices[0].message.content || "{}");
     
     // Validate the response structure
-    if (!result.title || !result.englishVariants || !result.dialogue || !result.synonyms) {
+    if (!result.title || !result.englishVariants || !result.dialogue || !result.synonymSynonyms || !result.synonymTranslations || !result.expressions) {
       throw new Error("Invalid lesson content structure received from AI");
     }
 
@@ -118,6 +104,65 @@ Requirements:
   } catch (error) {
     console.error("Error generating lesson content:", error);
     throw new Error("Failed to generate lesson content: " + (error as Error).message);
+  }
+}
+
+export async function generateExerciseContent(polishText: string, lessonTitle: string): Promise<ExerciseContent> {
+  try {
+    const prompt = `
+You are an AI English teacher creating exercises for Polish speakers. Based on the following Polish text and lesson title, create specific exercise content.
+
+Polish text: "${polishText}"
+Lesson title: "${lessonTitle}"
+
+Generate a JSON response with the following structure:
+{
+  "translationPhrases": [
+    "Specific Polish phrase 1 to translate to English",
+    "Specific Polish phrase 2 to translate to English", 
+    "Specific Polish phrase 3 to translate to English",
+    "Specific Polish phrase 4 to translate to English",
+    "Specific Polish phrase 5 to translate to English"
+  ],
+  "professionalWritingPrompt": "Write a professional and assertive text expressing: '[original Polish text]'",
+  "essayPrompt": "Write an essay (maximum 2000 characters) related to the topic: '[lesson title]'"
+}
+
+Requirements:
+- Generate 5 specific Polish phrases from the original text for translation exercises
+- Create a professional writing prompt that asks to express the original Polish concept professionally
+- Create an essay prompt related to the lesson topic with 2000 character limit
+- All prompts should be in Polish language
+- Focus on practical, business-relevant content
+`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert English teacher for Polish speakers. Create practical, engaging exercises."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+    });
+
+    const result = JSON.parse(response.choices[0].message.content || "{}");
+    
+    // Validate the response structure
+    if (!result.translationPhrases || !result.professionalWritingPrompt || !result.essayPrompt) {
+      throw new Error("Invalid exercise content structure received from AI");
+    }
+
+    return result as ExerciseContent;
+  } catch (error) {
+    console.error("Error generating exercise content:", error);
+    throw new Error("Failed to generate exercise content: " + (error as Error).message);
   }
 }
 
