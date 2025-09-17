@@ -56,11 +56,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateLessonProgress(lessonId: string, completedExercises: number): Promise<void> {
+    // Get the lesson to check totalExercises instead of hardcoding 4
+    const [lesson] = await db.select().from(lessons).where(eq(lessons.id, lessonId));
+    const totalExercises = lesson?.totalExercises || 4;
+    
     await db
       .update(lessons)
       .set({ 
         completedExercises,
-        isCompleted: completedExercises >= 4 
+        isCompleted: completedExercises >= totalExercises 
       })
       .where(eq(lessons.id, lessonId));
   }

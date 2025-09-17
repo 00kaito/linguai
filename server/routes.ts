@@ -127,9 +127,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         completedAt: new Date(),
       });
 
-      // Update lesson progress
-      const completedCount = lesson.exercises.filter(ex => ex.isCompleted).length + 1;
-      await storage.updateLessonProgress(lesson.id, completedCount);
+      // Update lesson progress - only count if this exercise wasn't already completed
+      const wasAlreadyCompleted = lesson.exercises.find(ex => ex.id === exerciseId)?.isCompleted;
+      if (!wasAlreadyCompleted) {
+        const completedCount = lesson.exercises.filter(ex => ex.isCompleted).length + 1;
+        await storage.updateLessonProgress(lesson.id, completedCount);
+      }
 
       res.json({
         score: evaluation.score,
