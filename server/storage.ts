@@ -19,6 +19,7 @@ export interface IStorage {
   
   // Exercise operations
   createExercise(exercise: InsertExercise): Promise<Exercise>;
+  getExercise(id: string): Promise<Exercise | undefined>;
   updateExercise(id: string, updates: Partial<Exercise>): Promise<Exercise>;
   getExercisesByLessonId(lessonId: string): Promise<Exercise[]>;
 }
@@ -69,6 +70,11 @@ export class DatabaseStorage implements IStorage {
       .insert(exercises)
       .values(insertExercise)
       .returning();
+    return exercise;
+  }
+
+  async getExercise(id: string): Promise<Exercise | undefined> {
+    const [exercise] = await db.select().from(exercises).where(eq(exercises.id, id));
     return exercise;
   }
 

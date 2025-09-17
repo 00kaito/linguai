@@ -98,8 +98,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get exercise details
-      const exercises = await storage.getExercisesByLessonId("");
-      const exercise = exercises.find(ex => ex.id === exerciseId);
+      const exercise = await storage.getExercise(exerciseId);
       
       if (!exercise) {
         return res.status(404).json({ message: "Exercise not found" });
