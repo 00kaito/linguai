@@ -43,7 +43,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         {
           type: "essay",
-          question: `Napisz krótkie wypracowanie (150-200 słów) związane z tematem: "${lessonContent.title}"`,
+          question: `Napisz wypracowanie (maksymalnie 2000 znaków) związane z tematem: "${lessonContent.title}"`,
         },
       ];
 

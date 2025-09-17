@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Clock, Loader2, ClipboardList } from "lucide-react";
+import { CheckCircle, Clock, Loader2, ClipboardList, GripVertical, X } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { LessonWithExercises } from "@shared/schema";
@@ -15,6 +15,8 @@ interface ExerciseComponentsProps {
 
 export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) {
   const [exerciseAnswers, setExerciseAnswers] = useState<Record<string, string>>({});
+  const [synonymMatches, setSynonymMatches] = useState<Record<string, Record<string, string>>>({});
+  const [draggedItem, setDraggedItem] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -48,16 +50,31 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
   };
 
   const handleSubmitExercise = (exerciseId: string) => {
-    const userAnswer = exerciseAnswers[exerciseId];
-    if (!userAnswer?.trim()) {
-      toast({
-        title: "Błąd",
-        description: "Proszę wprowadzić odpowiedź przed wysłaniem.",
-        variant: "destructive",
-      });
-      return;
+    const exercise = lesson.exercises.find(ex => ex.id === exerciseId);
+    
+    if (exercise?.type === "synonym_matching") {
+      const synonymAnswer = formatSynonymAnswers(exerciseId);
+      if (!synonymAnswer) {
+        toast({
+          title: "Błąd",
+          description: "Proszę połączyć przynajmniej jedną parę przed wysłaniem.",
+          variant: "destructive",
+        });
+        return;
+      }
+      submitExerciseMutation.mutate({ exerciseId, userAnswer: synonymAnswer });
+    } else {
+      const userAnswer = exerciseAnswers[exerciseId];
+      if (!userAnswer?.trim()) {
+        toast({
+          title: "Błąd",
+          description: "Proszę wprowadzić odpowiedź przed wysłaniem.",
+          variant: "destructive",
+        });
+        return;
+      }
+      submitExerciseMutation.mutate({ exerciseId, userAnswer: userAnswer.trim() });
     }
-    submitExerciseMutation.mutate({ exerciseId, userAnswer: userAnswer.trim() });
   };
 
   const getExerciseIcon = (index: number) => {
@@ -82,6 +99,92 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
   const countWords = (text: string): number => {
     return text.trim().split(/\s+/).filter(word => word.length > 0).length;
   };
+
+  // Initialize synonym matches for each exercise
+  useEffect(() => {
+    const synonymExercises = lesson.exercises.filter(ex => ex.type === "synonym_matching");
+    synonymExercises.forEach(exercise => {
+      if (!synonymMatches[exercise.id]) {
+        setSynonymMatches(prev => ({
+          ...prev,
+          [exercise.id]: {}
+        }));
+      }
+    });
+  }, [lesson.exercises]);
+
+  const handleSynonymMatch = (exerciseId: string, english: string, polish: string) => {
+    setSynonymMatches(prev => ({
+      ...prev,
+      [exerciseId]: {
+        ...prev[exerciseId],
+        [english]: polish
+      }
+    }));
+  };
+
+  const handleRemoveMatch = (exerciseId: string, english: string) => {
+    setSynonymMatches(prev => {
+      const next = {...prev};
+      const pairs = {...(next[exerciseId] || {})};
+      delete pairs[english];
+      next[exerciseId] = pairs;
+      return next;
+    });
+  };
+
+  const formatSynonymAnswers = (exerciseId: string): string => {
+    const matches = synonymMatches[exerciseId] || {};
+    return Object.entries(matches).map(([english, polish]) => `${english}->${polish}`).join(", ");
+  };
+
+  const handleDragStart = (e: React.DragEvent, english: string) => {
+    setDraggedItem(english);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", english);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, exerciseId: string, polish: string) => {
+    e.preventDefault();
+    const english = e.dataTransfer.getData("text/plain");
+    if (english && english !== draggedItem) return;
+    
+    if (draggedItem) {
+      handleSynonymMatch(exerciseId, draggedItem, polish);
+    }
+    setDraggedItem(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const shuffleArray = <T,>(array: T[]): T[] => {
+    const shuffled = [...array];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  };
+
+  // Memoize shuffled arrays to prevent re-shuffling on every render
+  const shuffledEnglishPhrases = useMemo(() => {
+    return shuffleArray(lesson.synonyms.flatMap(category => 
+      category.items.map(item => item.english)
+    ));
+  }, [lesson.synonyms]);
+
+  const shuffledPolishTranslations = useMemo(() => {
+    return shuffleArray(lesson.synonyms.flatMap(category => 
+      category.items.map(item => item.polish)
+    ));
+  }, [lesson.synonyms]);
 
   return (
     <div className="space-y-6">
@@ -132,18 +235,122 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
               </div>
             ) : (
               <div className="space-y-4">
-                <Textarea
-                  value={exerciseAnswers[exercise.id] || ""}
-                  onChange={(e) => handleAnswerChange(exercise.id, e.target.value)}
-                  rows={exercise.type === "essay" ? 8 : 4}
-                  className="resize-none"
-                  placeholder={
-                    exercise.type === "essay" 
-                      ? "Rozpocznij pisanie swojego wypracowania tutaj..." 
-                      : "Wprowadź swoją odpowiedź..."
-                  }
-                  data-testid={`textarea-exercise-${exercise.id}`}
-                />
+                {exercise.type === "synonym_matching" ? (
+                  // Drag and Drop Component for Synonym Matching
+                  <div className="space-y-4">
+                    <div className="text-sm text-muted-foreground mb-4">
+                      Przeciągnij angielskie zwroty do odpowiadających im polskich tłumaczeń:
+                    </div>
+                    
+                    <div className="grid md:grid-cols-2 gap-6">
+                      {/* English Phrases - Draggable Items */}
+                      <div className="space-y-3">
+                        <h4 className="font-medium text-sm text-primary">Angielskie zwroty</h4>
+                        <div className="space-y-2">
+                          {shuffledEnglishPhrases.map((english, idx) => {
+                            const isMatched = synonymMatches[exercise.id]?.[english];
+                            const isDragging = draggedItem === english;
+                            
+                            return (
+                              <div
+                                key={`${english}-${idx}`}
+                                draggable={!isMatched}
+                                onDragStart={(e) => handleDragStart(e, english)}
+                                onDragEnd={handleDragEnd}
+                                className={`
+                                  p-3 border rounded-lg cursor-move transition-all duration-200
+                                  ${isMatched 
+                                    ? 'bg-green-50 border-green-300 text-green-800 cursor-default opacity-50' 
+                                    : 'bg-card border-border hover:bg-accent hover:border-accent-foreground'
+                                  }
+                                  ${isDragging ? 'opacity-50 scale-95' : ''}
+                                  ${!isMatched ? 'hover:shadow-md' : ''}
+                                `}
+                                data-testid={`draggable-english-${idx}`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-sm">{english}</span>
+                                  {!isMatched && (
+                                    <GripVertical className="h-4 w-4 text-muted-foreground" />
+                                  )}
+                                  {isMatched && (
+                                    <div className="flex items-center space-x-2">
+                                      <CheckCircle className="h-4 w-4 text-green-600" />
+                                      <button
+                                        onClick={() => handleRemoveMatch(exercise.id, english)}
+                                        className="text-red-500 hover:text-red-700 p-1"
+                                        data-testid={`button-remove-match-${idx}`}
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                                {isMatched && (
+                                  <div className="text-xs text-green-600 mt-1">
+                                    → {synonymMatches[exercise.id][english]}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Polish Translations - Drop Zones */}
+                      <div className="space-y-3">
+                        <h4 className="font-medium text-sm text-accent">Polskie tłumaczenia</h4>
+                        <div className="space-y-2">
+                          {shuffledPolishTranslations.map((polish, idx) => {
+                            const isTargeted = Object.values(synonymMatches[exercise.id] || {}).includes(polish);
+                            
+                            return (
+                              <div
+                                key={`${polish}-${idx}`}
+                                onDrop={(e) => handleDrop(e, exercise.id, polish)}
+                                onDragOver={handleDragOver}
+                                className={`
+                                  p-3 border-2 border-dashed rounded-lg min-h-[48px] flex items-center transition-all duration-200
+                                  ${isTargeted 
+                                    ? 'bg-green-50 border-green-300 text-green-800' 
+                                    : 'bg-accent/5 border-accent/30 hover:bg-accent/10 hover:border-accent/50'
+                                  }
+                                  ${draggedItem ? 'border-primary/50 bg-primary/5' : ''}
+                                `}
+                                data-testid={`dropzone-polish-${idx}`}
+                              >
+                                <span className="text-sm">{polish}</span>
+                                {isTargeted && (
+                                  <CheckCircle className="ml-auto h-4 w-4 text-green-600" />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Progress Indicator */}
+                    <div className="text-sm text-muted-foreground text-center">
+                      Dopasowano: {Object.keys(synonymMatches[exercise.id] || {}).length} / {lesson.synonyms.flatMap(cat => cat.items).length}
+                    </div>
+                  </div>
+                ) : (
+                  // Regular Textarea for other exercise types
+                  <Textarea
+                    value={exerciseAnswers[exercise.id] || ""}
+                    onChange={(e) => handleAnswerChange(exercise.id, e.target.value)}
+                    rows={exercise.type === "essay" ? 8 : 4}
+                    maxLength={exercise.type === "essay" ? 2000 : undefined}
+                    className="resize-none"
+                    placeholder={
+                      exercise.type === "essay" 
+                        ? "Rozpocznij pisanie swojego wypracowania tutaj..." 
+                        : "Wprowadź swoją odpowiedź..."
+                    }
+                    data-testid={`textarea-exercise-${exercise.id}`}
+                  />
+                )}
                 
                 <div className="flex items-center justify-between">
                   {exercise.type === "essay" && (
