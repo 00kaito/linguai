@@ -184,9 +184,10 @@ export default function LessonDetail() {
                     {category.category}
                   </h3>
                   <div className="space-y-1 text-sm text-muted-foreground">
-                    {category.words.map((word, wordIndex) => (
-                      <div key={wordIndex} data-testid={`text-synonym-${index}-${wordIndex}`}>
-                        • {word}
+                    {category.items.map((item, itemIndex) => (
+                      <div key={itemIndex} data-testid={`text-synonym-${index}-${itemIndex}`} className="flex justify-between">
+                        <span>• {item.english}</span>
+                        <span className="text-xs italic text-muted-foreground/70">({item.polish})</span>
                       </div>
                     ))}
                   </div>

@@ -10,7 +10,8 @@ export interface LessonContent {
   title: string;
   englishVariants: string[];
   dialogue: { speaker: string; message: string }[];
-  synonyms: { category: string; words: string[] }[];
+  synonyms: { category: string; items: { english: string; polish: string }[] }[];
+  translationPhrases: string[];
 }
 
 export interface ExerciseEvaluation {
@@ -34,32 +35,60 @@ Generate a JSON response with the following structure:
     "Direct version in English"
   ],
   "dialogue": [
-    {"speaker": "JA", "message": "English dialogue message from learner"},
-    {"speaker": "KL", "message": "English dialogue message from client/partner"},
-    {"speaker": "JA", "message": "Another English dialogue message from learner"}
+    {"speaker": "JA", "message": "First English dialogue message from learner"},
+    {"speaker": "KL", "message": "English response from client/partner"}, 
+    {"speaker": "JA", "message": "Second English dialogue message from learner"},
+    {"speaker": "KL", "message": "Another English response from client/partner"},
+    {"speaker": "JA", "message": "Third English dialogue message from learner"},
+    {"speaker": "KL", "message": "Final English response from client/partner"}
   ],
   "synonyms": [
     {
       "category": "Polish category name (e.g., 'Negocjować')",
-      "words": ["synonym1", "synonym2", "synonym3", "synonym4"]
+      "items": [
+        {"english": "negotiate", "polish": "negocjować"},
+        {"english": "discuss terms", "polish": "omawiać warunki"},
+        {"english": "reach an agreement", "polish": "dojść do porozumienia"},
+        {"english": "work out a deal", "polish": "wypracować umowę"}
+      ]
     },
     {
       "category": "Another Polish category name",
-      "words": ["synonym1", "synonym2", "synonym3", "synonym4"]
+      "items": [
+        {"english": "English phrase 1", "polish": "Polish translation 1"},
+        {"english": "English phrase 2", "polish": "Polish translation 2"},
+        {"english": "English phrase 3", "polish": "Polish translation 3"},
+        {"english": "English phrase 4", "polish": "Polish translation 4"}
+      ]
     },
     {
       "category": "Third Polish category name", 
-      "words": ["synonym1", "synonym2", "synonym3", "synonym4"]
+      "items": [
+        {"english": "English phrase 1", "polish": "Polish translation 1"},
+        {"english": "English phrase 2", "polish": "Polish translation 2"},
+        {"english": "English phrase 3", "polish": "Polish translation 3"},
+        {"english": "English phrase 4", "polish": "Polish translation 4"}
+      ]
     }
+  ],
+  "translationPhrases": [
+    "Specific Polish phrase 1 to translate",
+    "Specific Polish phrase 2 to translate", 
+    "Specific Polish phrase 3 to translate",
+    "Specific Polish phrase 4 to translate",
+    "Specific Polish phrase 5 to translate"
   ]
 }
 
 Requirements:
 - Create 3 different English variants: formal/business, diplomatic, and direct
-- Generate a natural dialogue (3-4 exchanges) showing the concept in conversation
-- Provide 3 synonym categories with 4 alternatives each
-- Focus on practical, professional English expressions
+- Generate a detailed dialogue with 6 exchanges (at least 2000 characters total) showing various ways to express the concept in realistic business/professional conversations
+- Provide 3 synonym categories with 4 English phrases/expressions each, including both single words and longer expressions/phrases. Each item must have English text with Polish translation.
+- Generate 5 specific Polish phrases related to the original text for translation exercises
+- Include a mix of single words, short phrases, and longer expressions in synonyms
+- Focus on practical, professional English expressions with variety in formality levels
 - Ensure all content is contextually relevant to the original Polish text
+- Make dialogue realistic with natural flow and context
 `;
 
     const response = await openai.chat.completions.create({

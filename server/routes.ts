@@ -24,13 +24,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         englishVariants: lessonContent.englishVariants,
         dialogue: lessonContent.dialogue,
         synonyms: lessonContent.synonyms,
+        translationPhrases: lessonContent.translationPhrases,
       });
 
       // Create exercises for this lesson
       const exerciseTemplates = [
         {
           type: "translation",
-          question: "Przetłumacz poniższe zwroty na angielski:",
+          question: `Przetłumacz poniższe zwroty na angielski:\n\n${lessonContent.translationPhrases.map((phrase, i) => `${i + 1}. ${phrase}`).join('\n')}`,
         },
         {
           type: "professional_writing",

@@ -148,9 +148,9 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
                 <div className="flex items-center justify-between">
                   {exercise.type === "essay" && (
                     <div className="text-xs text-muted-foreground" data-testid={`text-word-count-${exercise.id}`}>
-                      <span className={countWords(exerciseAnswers[exercise.id] || "") > 200 ? "text-destructive" : ""}>
-                        {countWords(exerciseAnswers[exercise.id] || "")}
-                      </span>/200 słów
+                      <span className={(exerciseAnswers[exercise.id] || "").length > 2000 ? "text-destructive" : ""}>
+                        {(exerciseAnswers[exercise.id] || "").length}
+                      </span>/2000 znaków
                     </div>
                   )}
                   
