@@ -151,7 +151,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
   const handleDrop = (e: React.DragEvent, exerciseId: string, polish: string) => {
     e.preventDefault();
     const english = e.dataTransfer.getData("text/plain");
-    if (english && english !== draggedItem) return;
+    if (!english || english !== draggedItem) return;
     
     if (draggedItem) {
       handleSynonymMatch(exerciseId, draggedItem, polish);
@@ -270,7 +270,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
                                   ${isDragging ? 'opacity-50 scale-95' : ''}
                                   ${!isMatched ? 'hover:shadow-md' : ''}
                                 `}
-                                data-testid={`draggable-english-${idx}`}
+                                data-testid={`draggable-english-${exercise.id}-${idx}`}
                               >
                                 <div className="flex items-center justify-between">
                                   <span className="text-sm">{english}</span>
@@ -283,7 +283,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
                                       <button
                                         onClick={() => handleRemoveMatch(exercise.id, english)}
                                         className="text-red-500 hover:text-red-700 p-1"
-                                        data-testid={`button-remove-match-${idx}`}
+                                        data-testid={`button-remove-match-${exercise.id}-${idx}`}
                                       >
                                         <X className="h-3 w-3" />
                                       </button>
@@ -321,7 +321,7 @@ export default function ExerciseComponents({ lesson }: ExerciseComponentsProps) 
                                   }
                                   ${draggedItem ? 'border-primary/50 bg-primary/5' : ''}
                                 `}
-                                data-testid={`dropzone-target-${idx}`}
+                                data-testid={`dropzone-target-${exercise.id}-${idx}`}
                               >
                                 <span className="text-sm">{target}</span>
                                 {isTargeted && (

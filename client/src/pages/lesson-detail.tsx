@@ -181,7 +181,7 @@ export default function LessonDetail() {
               {/* English Synonyms */}
               <div>
                 <h3 className="font-medium mb-2 text-primary" data-testid="text-synonym-category-english">
-                  Synonimy angielskie
+                  Synonimy słowne
                 </h3>
                 <div className="space-y-1 text-sm text-muted-foreground">
                   {lesson.synonymSynonyms.map((item, itemIndex) => (
@@ -211,7 +211,7 @@ export default function LessonDetail() {
               {/* Alternative Expressions */}
               <div>
                 <h3 className="font-medium mb-2 text-primary" data-testid="text-synonym-category-expressions">
-                  Alternatywne wyrażenia
+                  Alternatywne zwroty wyrażeń
                 </h3>
                 <div className="space-y-1 text-sm text-muted-foreground">
                   {lesson.expressions.map((item, itemIndex) => (

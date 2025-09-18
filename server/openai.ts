@@ -52,26 +52,47 @@ Generate a JSON response with the following structure:
   "synonymSynonyms": [
     {"english": "original word 1", "synonym": "synonym for word 1"},
     {"english": "original word 2", "synonym": "synonym for word 2"},
-    {"english": "original word 3", "synonym": "synonym for word 3"}
+    {"english": "original word 3", "synonym": "synonym for word 3"},
+    {"english": "original word 4", "synonym": "synonym for word 4"},
+    {"english": "original word 5", "synonym": "synonym for word 5"},
+    {"english": "original word 6", "synonym": "synonym for word 6"},
+    {"english": "original word 7", "synonym": "synonym for word 7"},
+    {"english": "original word 8", "synonym": "synonym for word 8"},
+    {"english": "original word 9", "synonym": "synonym for word 9"},
+    {"english": "original word 10", "synonym": "synonym for word 10"}
   ],
   "synonymTranslations": [
     {"english": "English phrase 1", "polish": "Polish translation 1"},
     {"english": "English phrase 2", "polish": "Polish translation 2"},
-    {"english": "English phrase 3", "polish": "Polish translation 3"}
+    {"english": "English phrase 3", "polish": "Polish translation 3"},
+    {"english": "English phrase 4", "polish": "Polish translation 4"},
+    {"english": "English phrase 5", "polish": "Polish translation 5"},
+    {"english": "English phrase 6", "polish": "Polish translation 6"},
+    {"english": "English phrase 7", "polish": "Polish translation 7"},
+    {"english": "English phrase 8", "polish": "Polish translation 8"},
+    {"english": "English phrase 9", "polish": "Polish translation 9"},
+    {"english": "English phrase 10", "polish": "Polish translation 10"}
   ],
   "expressions": [
     {"original": "original expression 1", "alternative": "alternative way to say it 1"},
     {"original": "original expression 2", "alternative": "alternative way to say it 2"},
-    {"original": "original expression 3", "alternative": "alternative way to say it 3"}
+    {"original": "original expression 3", "alternative": "alternative way to say it 3"},
+    {"original": "original expression 4", "alternative": "alternative way to say it 4"},
+    {"original": "original expression 5", "alternative": "alternative way to say it 5"},
+    {"original": "original expression 6", "alternative": "alternative way to say it 6"},
+    {"original": "original expression 7", "alternative": "alternative way to say it 7"},
+    {"original": "original expression 8", "alternative": "alternative way to say it 8"},
+    {"original": "original expression 9", "alternative": "alternative way to say it 9"},
+    {"original": "original expression 10", "alternative": "alternative way to say it 10"}
   ]
 }
 
 Requirements:
 - Create 3 different English variants: formal/business, diplomatic, and direct
 - Generate a detailed dialogue with 6 exchanges (at least 2000 characters total) showing various ways to express the concept in realistic business/professional conversations
-- Provide 3 English words with their synonyms for matching exercise
-- Provide 3 English phrases with Polish translations for translation matching exercise  
-- Provide 3 English expressions with alternative ways to express them in English
+- Provide 10 English words with their synonyms for matching exercise
+- Provide 10 English phrases with Polish translations for translation matching exercise  
+- Provide 10 English expressions with alternative ways to express them in English
 - Focus on practical, professional English expressions with variety in formality levels
 - Ensure all content is contextually relevant to the original Polish text
 - Make dialogue realistic with natural flow and context (minimum 2000 characters)
